@@ -31,6 +31,9 @@ test("Obsidian language codes resolve case-insensitively, falling back to the ba
 	assert.strictEqual(resolveLocale("DE"), "de");
 	assert.strictEqual(resolveLocale("de-AT"), "de");
 	assert.strictEqual(resolveLocale("pt-BR"), "en");
+	assert.strictEqual(resolveLocale("zh"), "zh");
+	assert.strictEqual(resolveLocale("zh-TW"), "zh");
+	assert.strictEqual(resolveLocale("nl"), "nl");
 	assert.strictEqual(resolveLocale(""), "en");
 	assert.strictEqual(resolveLocale(undefined), "en");
 });

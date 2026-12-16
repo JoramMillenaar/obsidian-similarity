@@ -1,5 +1,9 @@
 import en from "./locale/en";
 import de from "./locale/de";
+import es from "./locale/es";
+import fr from "./locale/fr";
+import nl from "./locale/nl";
+import zh from "./locale/zh";
 
 export type TranslationKey = keyof typeof en;
 export type Translations = Partial<Record<TranslationKey, string>>;
@@ -12,6 +16,11 @@ export type Translations = Partial<Record<TranslationKey, string>>;
 export const LOCALES: Record<string, Translations> = {
 	en,
 	de,
+	es,
+	fr,
+	nl,
+	// Simplified Chinese; Obsidian's Traditional "zh-TW" also falls back to it, until a zh-tw file exists.
+	zh,
 };
 
 let active: Translations = en;

@@ -65,7 +65,7 @@ This plugin is built around the following set of priorities:
 
 ## Translations
 
-Similarity follows Obsidian's language setting (Settings → General → Language). It is currently available in English and German. Missing a language, or spotted a clumsy phrase? Translations live in [`src/lang/locale`](src/lang/locale): copy `en.ts`, translate the values (keep `{placeholders}` as they are), register it in [`src/lang/helpers.ts`](src/lang/helpers.ts) and open a pull request. Anything left untranslated falls back to English.
+Similarity follows Obsidian's language setting (Settings → General → Language). It is currently available in English, German, Dutch, French, Spanish and Simplified Chinese. Missing a language, or spotted a clumsy phrase? Translations live in [`src/lang/locale`](src/lang/locale): copy `en.ts`, translate the values (keep `{placeholders}` as they are), register it in [`src/lang/helpers.ts`](src/lang/helpers.ts) and open a pull request. Anything left untranslated falls back to English.
 
 ## Support
 
