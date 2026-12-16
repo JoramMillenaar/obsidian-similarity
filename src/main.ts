@@ -12,7 +12,7 @@ export default class SimilarNotes extends Plugin {
 	private appContainer!: AppContainer;
 
 	async onload(): Promise<void> {
-		setLocale("es"); void getLanguage;
+		setLocale(getLanguage());
 		this.appContainer = new AppContainer(this);
 		this.appContainer.status.update(t("status.loading"));
 
