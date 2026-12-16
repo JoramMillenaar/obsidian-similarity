@@ -3,6 +3,7 @@ import { EmbedLane, EmbeddingPort, EmbeddingResult, LoadEmbeddingPort, StatusRep
 import { MIN_DOWNLOAD_PROGRESS_BYTES } from "../constants";
 import { ModelNotReadyError, ModelRequestSupersededError } from "./errors";
 import { EngineState, EngineStatus, LoadPhase, PendingModelRequest, Unsubscribe } from "./types";
+import { t } from "../lang/helpers";
 
 export type { EngineStatus, LoadPhase, Unsubscribe, EngineStateReader } from "./types";
 export { ModelNotReadyError, ModelRequestSupersededError } from "./errors";
@@ -108,7 +109,7 @@ export class EmbeddingEngine {
 		const outgoing = this.state.status === "ready" ? this.state.embedder : null;
 		this.state = {status: "disabled"};
 		this.notify();
-		this.deps.status.update("Model disabled.", 4000);
+		this.deps.status.update(t("status.modelDisabled"), 4000);
 
 		await outgoing?.unload();
 	}
@@ -170,7 +171,7 @@ export class EmbeddingEngine {
 
 			if (epoch !== this.epoch) throw new ModelRequestSupersededError(modelId);
 
-			this.deps.status.update(`Loading ${config.label} model…`);
+			this.deps.status.update(t("status.loadingModel", {model: config.label}));
 
 			let embedder: EmbeddingPort;
 			try {
@@ -193,11 +194,10 @@ export class EmbeddingEngine {
 				throw new ModelRequestSupersededError(modelId);
 			}
 
-			const label = outgoing ? "Switched to" : "Loaded";
 			this.state = {status: "ready", model: config, embedder, epoch};
 			this.notify();
 
-			this.deps.status.update(`${label} ${config.label}.`, 4000);
+			this.deps.status.update(t(outgoing ? "status.switchedModel" : "status.loadedModel", {model: config.label}), 4000);
 		} finally {
 			if (!gateOwnedByRecovery) releaseGate();
 		}
@@ -222,7 +222,7 @@ export class EmbeddingEngine {
 				this.notify();
 			}
 			this.deps.status.update(
-				phase === "finalizing" ? `Finalizing ${config.label} model…` : `Downloading ${config.label} model…`,
+				t(phase === "finalizing" ? "status.finalizingModel" : "status.downloadingModel", {model: config.label}),
 			);
 		}, signal);
 	}
@@ -240,7 +240,7 @@ export class EmbeddingEngine {
 		if (previousConfig !== null && previousConfig.id !== modelId) {
 			this.state = {status: "loading", model: previousConfig, epoch, progress: null, phase: "downloading"};
 			this.notify();
-			this.deps.status.update(`Restoring ${previousConfig.label} model…`);
+			this.deps.status.update(t("status.restoringModel", {model: previousConfig.label}));
 
 			try {
 				const restored = await this.load(previousConfig, epoch, signal);
@@ -251,7 +251,7 @@ export class EmbeddingEngine {
 
 				this.state = {status: "ready", model: previousConfig, embedder: restored, epoch};
 				this.notify();
-				this.deps.status.update(`Could not load ${config.label} — kept ${previousConfig.label}.`, 6000);
+				this.deps.status.update(t("status.keptPreviousModel", {model: config.label, previous: previousConfig.label}), 6000);
 				return;
 			} catch (restoreError) {
 				if (restoreError instanceof ModelRequestSupersededError) throw restoreError;
@@ -272,6 +272,6 @@ export class EmbeddingEngine {
 			epoch,
 		};
 		this.notify();
-		this.deps.status.update(`Failed to load ${config.label}.`, 4000);
+		this.deps.status.update(t("status.failedToLoadModel", {model: config.label}), 4000);
 	}
 }

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const {similarityTier, scaleScore, SIMILARITY_TIER_LABELS} = require("../dist/core/vector/similarityTier.js");
+const {similarityTier, scaleScore, similarityTierLabel} = require("../dist/core/vector/similarityTier.js");
 const {EMBEDDING_MODEL} = require("../dist/constants.js");
 
 const THRESHOLDS = [0.4, 0.6, 0.8];
@@ -36,5 +36,5 @@ test("the model has ascending thresholds strictly inside (0, 1)", () => {
 });
 
 test("every tier has a label", () => {
-	for (const tier of [0, 1, 2, 3]) assert.ok(SIMILARITY_TIER_LABELS[tier]);
+	for (const tier of [0, 1, 2, 3]) assert.ok(similarityTierLabel(tier));
 });

@@ -12,6 +12,7 @@ import { GetNoteTextUseCase } from "../app/getNoteText";
 import { IsIgnoredPath } from "../app/isIgnoredPath";
 
 import { Unsubscribe } from "../core/util/unsubscribe";
+import { t } from "../lang/helpers";
 
 export type IndexerDeps = {
 	engine: EmbeddingEngine;
@@ -319,7 +320,7 @@ export class Indexer {
 		} catch (error) {
 			if (this.disposed) return;
 			this.fatalError = error instanceof Error ? error.message : String(error);
-			this.deps.status.update("Indexing paused after an error. Try restarting Obsidian.", null);
+			this.deps.status.update(t("status.indexingPaused"), null);
 			this.scheduleEmit();
 			console.error("[Similarity] Indexing stopped:", error);
 		} finally {

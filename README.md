@@ -63,6 +63,10 @@ This plugin is built around the following set of priorities:
 - **Easy to use**: the plugin should help focus on writing, which is why the plugin is made to be as easy to understand and use as possible.
 - **Feature Quality over Quantity**: it's tempting with agentic coding to add a billion features. But I try to not release any feature unless I think it's ironclad and genuinely useful.
 
+## Translations
+
+Similarity follows Obsidian's language setting (Settings → General → Language). It is currently available in English, German, Dutch, French, Spanish and Simplified Chinese. Missing a language, or spotted a clumsy phrase? Translations live in [`src/lang/locale`](src/lang/locale): copy `en.ts`, translate the values (keep `{placeholders}` as they are), register it in [`src/lang/helpers.ts`](src/lang/helpers.ts) and open a pull request. Anything left untranslated falls back to English.
+
 ## Support
 
 Giving the repo a star helps ⭐️! It'll help visibility with the Obsidian team :).

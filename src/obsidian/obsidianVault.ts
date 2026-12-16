@@ -4,6 +4,7 @@ import { ActivateOptions, Vault } from "../ports";
 import { neutralize } from "../core/text/neutralize";
 import { extractText } from "../core/text/extract";
 import { VIEW_TYPE_SIMILARITY } from "../constants";
+import { t } from "../lang/helpers";
 
 export class ObsidianVault implements Vault {
 	constructor(private readonly plugin: Plugin) {
@@ -77,7 +78,7 @@ export class ObsidianVault implements Vault {
 		if (!leaf) {
 			leaf = workspace.getRightLeaf(false);
 			if (!leaf) {
-				new Notice("Unable to activate similarity view.");
+				new Notice(t("view.activateFailed"));
 				return;
 			}
 

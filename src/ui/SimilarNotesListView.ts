@@ -9,8 +9,9 @@ import { FEEDBACK_ACTIONS, OpenFeedback } from "./FeedbackModal";
 import { renderSimilarityBar } from "./similarityBar";
 import { noteAgeText } from "./noteAge";
 import { groupByTier } from "./tierSections";
-import { SIMILARITY_TIER_LABELS } from "../core/vector/similarityTier";
+import { similarityTierLabel } from "../core/vector/similarityTier";
 import { LinkDirection, linkDirection } from "./linkDirection";
+import { t, TranslationKey } from "../lang/helpers";
 
 export { VIEW_TYPE_SIMILARITY };
 
@@ -19,8 +20,6 @@ function logError(message: unknown, ...optionalParams: unknown[]) {
 }
 
 
-
-const LOADING_TEXT = "Loading similar notes...";
 
 type RetryAction = {
 	label: string;
@@ -42,12 +41,10 @@ export type SimilarNotesListViewDeps = {
 	openFeedback: OpenFeedback;
 };
 
-const TRUNCATION_NOTICE_TEXT = "Only part of this large note was used for the search.";
-
-const LINK_ICONS: Record<Exclude<LinkDirection, "none">, {icon: string; tooltip: string}> = {
-	outgoing: {icon: "links-going-out", tooltip: "Linked from this note"},
-	both: {icon: "link", tooltip: "Linked both ways"},
-	backlink: {icon: "links-coming-in", tooltip: "Links to this note"},
+const LINK_ICONS: Record<Exclude<LinkDirection, "none">, {icon: string; tooltip: TranslationKey}> = {
+	outgoing: {icon: "links-going-out", tooltip: "sidebar.linkOutgoing"},
+	both: {icon: "link", tooltip: "sidebar.linkBoth"},
+	backlink: {icon: "links-coming-in", tooltip: "sidebar.linkBacklink"},
 };
 
 function signatureForItems(items: SimilarNotesSnapshot["items"], directions: LinkDirection[]): string {
@@ -79,7 +76,7 @@ export class SimilarNotesListView extends ItemView {
 	}
 
 	getDisplayText() {
-		return "Similar notes";
+		return t("view.title");
 	}
 
 	getIcon(): string {
@@ -89,7 +86,7 @@ export class SimilarNotesListView extends ItemView {
 	private openNote = (path: string) => {
 		const file = this.app.vault.getAbstractFileByPath(path);
 		if (!(file instanceof TFile)) {
-			new Notice("Error: note not found or invalid file type.");
+			new Notice(t("sidebar.noteNotFound"));
 			return;
 		}
 
@@ -98,7 +95,7 @@ export class SimilarNotesListView extends ItemView {
 			.openFile(file)
 			.catch((error) => {
 				logError("Error opening note:", error);
-				new Notice("Failed to open note.");
+				new Notice(t("sidebar.openFailed"));
 			});
 	};
 
@@ -129,7 +126,7 @@ export class SimilarNotesListView extends ItemView {
 		const menu = new Menu();
 		for (const action of FEEDBACK_ACTIONS) {
 			menu.addItem((item) => {
-				item.setTitle(action.label).setIcon(action.icon).onClick(() => action.run(this.deps.openFeedback));
+				item.setTitle(t(action.label)).setIcon(action.icon).onClick(() => action.run(this.deps.openFeedback));
 			});
 		}
 		menu.showAtMouseEvent(event);
@@ -139,9 +136,9 @@ export class SimilarNotesListView extends ItemView {
 		this.containerEl.querySelector(":scope > .nav-header")?.remove();
 		const navHeader = this.containerEl.createDiv({cls: "nav-header"});
 		const navButtons = navHeader.createDiv({cls: "nav-buttons-container"});
-		this.createNavActionButton(navButtons, "search", "Open semantic search", () => this.deps.openSearchModal());
-		this.createNavActionButton(navButtons, "settings", "Open plugin settings", () => this.deps.openSettings());
-		this.createNavActionButton(navButtons, "message-square", "Send feedback", this.openFeedbackMenu);
+		this.createNavActionButton(navButtons, "search", t("command.openSearch"), () => this.deps.openSearchModal());
+		this.createNavActionButton(navButtons, "settings", t("sidebar.openSettings"), () => this.deps.openSettings());
+		this.createNavActionButton(navButtons, "message-square", t("feedback.send"), this.openFeedbackMenu);
 		this.containerEl.prepend(navHeader);
 
 		this.contentEl.empty();
@@ -190,11 +187,11 @@ export class SimilarNotesListView extends ItemView {
 
 		container.createDiv({
 			cls: "similarity-truncation-notice-message",
-			text: TRUNCATION_NOTICE_TEXT,
+			text: t("sidebar.truncated"),
 		});
 		const link = container.createEl("a", {
 			cls: "similarity-truncation-notice-link",
-			text: "Raise the character limits in the settings",
+			text: t("sidebar.raiseLimit"),
 		});
 		link.addEventListener("click", (event) => {
 			event.preventDefault();
@@ -208,7 +205,7 @@ export class SimilarNotesListView extends ItemView {
 
 		if (!this.snapshot || !current) {
 			this.renderRelatedList([]);
-			this.renderMessage({text: LOADING_TEXT, cls: "tree-item-self"});
+			this.renderMessage({text: t("sidebar.loading"), cls: "tree-item-self"});
 			return;
 		}
 
@@ -224,16 +221,16 @@ export class SimilarNotesListView extends ItemView {
 
 	private emptyStateFor(snapshot: SimilarNotesSnapshot): MessageState {
 		const notice = snapshot.notice;
-		if (!notice) return {text: "No related notes were similar enough to display yet."};
+		if (!notice) return {text: t("sidebar.noneSimilar")};
 
 		const text = textForNotice(notice);
 		if (notice.kind === "model-error") {
 			return {
 				text,
 				retry: {
-					label: "Try again",
+					label: t("sidebar.tryAgain"),
 					run: () => this.deps.similarNotesFeed.retryModelLoad(),
-					failureNotice: "Could not load the model. See console for details.",
+					failureNotice: t("sidebar.modelLoadFailed"),
 				},
 			};
 		}
@@ -241,9 +238,9 @@ export class SimilarNotesListView extends ItemView {
 			return {
 				text,
 				retry: {
-					label: "Retry indexing",
+					label: t("sidebar.retryIndexing"),
 					run: () => this.deps.similarNotesFeed.retryIndexing(),
-					failureNotice: "Failed to start indexing. See console for details.",
+					failureNotice: t("sidebar.indexingStartFailed"),
 				},
 			};
 		}
@@ -314,7 +311,7 @@ export class SimilarNotesListView extends ItemView {
 		const header = sectionEl.createDiv({cls: "tree-item-self is-clickable mod-collapsible"});
 		const icon = header.createDiv({cls: "tree-item-icon collapse-icon"});
 		setIcon(icon, "right-triangle");
-		header.createDiv({cls: "tree-item-inner", text: SIMILARITY_TIER_LABELS[tier]});
+		header.createDiv({cls: "tree-item-inner", text: similarityTierLabel(tier)});
 		header.createDiv({cls: "tree-item-flair-outer"}).createSpan({cls: "tree-item-flair", text: String(count)});
 
 		const children = sectionEl.createDiv({cls: "tree-item-children"});
@@ -351,7 +348,7 @@ export class SimilarNotesListView extends ItemView {
 			const {icon, tooltip} = LINK_ICONS[direction];
 			const iconEl = itemSelf.createSpan({cls: "tree-item-icon"});
 			setIcon(iconEl, icon);
-			setTooltip(iconEl, tooltip);
+			setTooltip(iconEl, t(tooltip));
 		}
 
 		const itemInner = itemSelf.createDiv({cls: "tree-item-inner"});

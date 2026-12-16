@@ -1,13 +1,14 @@
+import { t, TranslationKey } from "../lang/helpers";
+
 export type IndexingMessageContext = {
 	recentTitles: string[];
 };
 
-export const INDEXING_WELCOME_MESSAGE =
-	"I'm reading through your notes to learn what each one is about. All of this happens on your device.";
+export const indexingWelcomeMessage = () => t("indexing.welcome");
 
-export const INDEXING_FINISHING_MESSAGE = "Finishing up. Just a few more notes to read.";
+export const indexingFinishingMessage = () => t("indexing.finishing");
 
-export const INDEXING_DONE_MESSAGE = "All done! Every note has been read, so related notes are ready to explore.";
+export const indexingDoneMessage = () => t("indexing.done");
 
 const FINISHING_RATIO = 0.9;
 const FINISHING_REMAINING = 3;
@@ -17,21 +18,21 @@ export function isNearlyDone(processed: number, total: number): boolean {
 	return processed / total >= FINISHING_RATIO || total - processed <= FINISHING_REMAINING;
 }
 
-const GENERAL_MESSAGES = [
-	"Your notes never leave this device. No accounts, no cloud, no tracking.",
-	"This sidebar shows notes related to the one you have open, even if they aren't linked.",
-	"Each note is put into a 'meaning space'. Notes that are closer together are more similar.",
-	"You could turn off your wifi right now and I'd keep going. No internet needed.",
-	"This takes a moment because a small AI model is running right here on your device, not on someone's server.",
-	"Writing about something you've dealt with before? Older notes about the same thing will show up next to it.",
-	"Results may shift a little while I'm still reading. They settle once the bar is full.",
-	"In semantic search, Ctrl/Cmd+Shift+Enter inserts a link to the result instead of opening it.",
+const GENERAL_MESSAGES: TranslationKey[] = [
+	"indexing.tip.private",
+	"indexing.tip.sidebar",
+	"indexing.tip.meaningSpace",
+	"indexing.tip.offline",
+	"indexing.tip.onDevice",
+	"indexing.tip.olderNotes",
+	"indexing.tip.settling",
+	"indexing.tip.insertLink",
 ];
 
-const PERSONAL_MESSAGES: ((title: string) => string)[] = [
-	(title) => `Just read "${title}". Soon you'll see which of your other notes are about the same thing.`,
-	(title) => `Reading "${title}"... I'll bring it back up when you write about something similar.`,
-	(title) => `"${title}" is in. Even if nothing links to it, it can still turn up when it's relevant.`,
+const PERSONAL_MESSAGES: TranslationKey[] = [
+	"indexing.personal.justRead",
+	"indexing.personal.reading",
+	"indexing.personal.isIn",
 ];
 
 const MAX_TITLE_CHARS = 40;
@@ -44,14 +45,14 @@ export class IndexingMessages {
 
 	next(ctx: IndexingMessageContext): string {
 		const step = this.step++;
-		if (step === 0) return INDEXING_WELCOME_MESSAGE;
+		if (step === 0) return indexingWelcomeMessage();
 
 		const title = ctx.recentTitles[ctx.recentTitles.length - 1];
 		if (title && step % PERSONAL_EVERY === 0) {
-			return PERSONAL_MESSAGES[this.personal++ % PERSONAL_MESSAGES.length](shortenTitle(title));
+			return t(PERSONAL_MESSAGES[this.personal++ % PERSONAL_MESSAGES.length], {title: shortenTitle(title)});
 		}
 
-		return GENERAL_MESSAGES[this.general++ % GENERAL_MESSAGES.length];
+		return t(GENERAL_MESSAGES[this.general++ % GENERAL_MESSAGES.length]);
 	}
 }
 

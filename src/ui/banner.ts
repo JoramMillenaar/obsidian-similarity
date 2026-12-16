@@ -2,7 +2,7 @@
 import { BannerState, computeBanner, indexingDoneBanner } from "../status/notices";
 import { StatusHub } from "../status/statusHub";
 import { Unsubscribe } from "../core/util/unsubscribe";
-import { INDEXING_FINISHING_MESSAGE, IndexingMessages, isNearlyDone, titleFromNoteId } from "../status/indexingMessages";
+import { indexingFinishingMessage, IndexingMessages, isNearlyDone, titleFromNoteId } from "../status/indexingMessages";
 import { IndexingQueueSnapshot } from "../types";
 
 export type { BannerState };
@@ -70,7 +70,7 @@ export function subscribeBanner(
 		r.total = indexing.total;
 		if (!r.finishing && isNearlyDone(indexing.processed, indexing.total)) {
 			r.finishing = true;
-			r.message = INDEXING_FINISHING_MESSAGE;
+			r.message = indexingFinishingMessage();
 		}
 		const title = titleFromNoteId(indexing.currentNoteId);
 		if (title && r.recentTitles[r.recentTitles.length - 1] !== title) {
