@@ -43,19 +43,41 @@ export function maxPairwiseSimilarity(a: Embedding[], b: Embedding[]): number {
 	return Number.isFinite(best) ? best : 0;
 }
 
+export type NoteScore = Pick<RelatedNote, "id" | "score">;
+
+/** Every note's score against the query chunks, in index order; `excludeId` and non-finite scores are left out. */
+export function scoreNotes(
+	queryChunks: Embedding[],
+	notes: Iterable<IndexedNote>,
+	excludeId?: string,
+): NoteScore[] {
+	const out: NoteScore[] = [];
+	for (const note of notes) {
+		if (note.id === excludeId) continue;
+		const score = maxPairwiseSimilarity(queryChunks, note.chunks.map((chunk) => chunk.embedding));
+		if (Number.isFinite(score)) out.push({id: note.id, score});
+	}
+	return out;
+}
+
+/** The best `limit` scores at or above `minScore`, best first. Does not mutate `scores`. */
+export function topScores(
+	scores: readonly NoteScore[],
+	options: {limit?: number; minScore?: number} = {},
+): NoteScore[] {
+	const {limit = 10, minScore = 0.25} = options;
+	return scores
+		.filter((r) => r.score >= minScore)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, limit);
+}
+
 export function rankSimilarNotes(
 	queryChunks: Embedding[],
 	notes: IndexedNote[],
 	options: {excludeId?: string; limit?: number; minScore?: number} = {},
-): Pick<RelatedNote, "id" | "score">[] {
-	const {excludeId, limit = 10, minScore = 0.25} = options;
-
-	return notes
-		.filter((n) => (excludeId ? n.id !== excludeId : true))
-		.map((n) => ({id: n.id, score: maxPairwiseSimilarity(queryChunks, n.chunks.map((chunk) => chunk.embedding))}))
-		.filter((r) => Number.isFinite(r.score) && r.score >= minScore)
-		.sort((a, b) => b.score - a.score)
-		.slice(0, limit);
+): NoteScore[] {
+	return topScores(scoreNotes(queryChunks, notes, options.excludeId), options);
 }
 
 export function dotProductSimilarity(a: Embedding, b: Embedding): number {

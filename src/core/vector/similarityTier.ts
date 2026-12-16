@@ -1,4 +1,4 @@
-import { SimilarityTier, TierThresholds } from "../../types";
+import { RelatedNote, SimilarityTier, TierThresholds } from "../../types";
 
 export const SIMILARITY_TIER_LABELS: Record<SimilarityTier, string> = {
 	0: "Loosely related",
@@ -21,4 +21,9 @@ export function scaleScore(score: number, thresholds: TierThresholds): number {
 	const within = hi > lo ? (score - lo) / (hi - lo) : 1;
 	const scaled = (tier + within) / (bounds.length - 1);
 	return scaled < 0 ? 0 : scaled > 1 ? 1 : scaled;
+}
+
+/** A raw score with its tier and within-tier scaled score attached. */
+export function withTier<T extends {score: number}>(result: T, thresholds: TierThresholds): T & Pick<RelatedNote, "tier" | "scaledScore"> {
+	return {...result, tier: similarityTier(result.score, thresholds), scaledScore: scaleScore(result.score, thresholds)};
 }

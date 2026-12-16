@@ -22,6 +22,8 @@ import { IndexRegistry } from "./indexing/store/indexRegistry";
 import { makeStatusHub, StatusHub } from "./status/statusHub";
 import { GetSimilarNotesForNoteUseCase, makeGetSimilarNotesForNote } from "./search/getSimilarNotesForNote";
 import { GetSimilarNotesForTextUseCase, makeGetSimilarNotesForText } from "./search/getSimilarNotesForText";
+import { GetSimilarFoldersUseCase, makeGetSimilarFolders } from "./search/getSimilarFolders";
+import { resolveSimilarFoldersForNote, ResolveSimilarFoldersResult } from "./search/resolveSimilarFolders";
 import { makeSimilarNotesFeed, SimilarNotesFeed } from "./search/similarNotesFeed";
 import { makeSimilarSearchFeed, SimilarSearchFeed } from "./search/similarSearchFeed";
 import { InsertWikilinkAtCursorUseCase, makeInsertWikilinkAtCursor } from "./app/insertWikilinkAtCursor";
@@ -60,6 +62,9 @@ export class AppContainer {
 	readonly isIgnoredPath: IsIgnoredPath;
 	readonly getSimilarNotesForNote: GetSimilarNotesForNoteUseCase;
 	readonly getSimilarNotesForText: GetSimilarNotesForTextUseCase;
+	readonly getSimilarFolders: GetSimilarFoldersUseCase;
+	/** Folder suggestions for a note, with the same guards and notices as similar notes. No UI yet. */
+	readonly resolveSimilarFolders: (noteId: string | null, options?: {limit?: number}) => Promise<ResolveSimilarFoldersResult>;
 	readonly isIndexEmpty: () => Promise<boolean>;
 
 	private readonly registry: IndexRegistry;
@@ -128,7 +133,24 @@ export class AppContainer {
 			})(args);
 		};
 
+		this.getSimilarFolders = async (args) => {
+			const index = this.indexer.index();
+			if (!index) return null;
+			return makeGetSimilarFolders({index, isIgnoredPath: this.isIgnoredPath})(args);
+		};
+
 		this.isIndexEmpty = async () => this.indexer.index()?.isEmpty() ?? true;
+
+		this.resolveSimilarFolders = (noteId, options) => resolveSimilarFoldersForNote(
+			{
+				statusHub: this.statusHub,
+				getSimilarFolders: this.getSimilarFolders,
+				isIndexEmpty: this.isIndexEmpty,
+				isIgnoredPath: this.isIgnoredPath,
+			},
+			noteId,
+			options,
+		);
 
 		this.similarNotesFeed = makeSimilarNotesFeed({
 			statusHub: this.statusHub,

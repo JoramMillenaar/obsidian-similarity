@@ -1,5 +1,8 @@
 import { RelatedNote } from "../types";
 import { IndexHandle } from "../indexing/store/indexHandle";
+import { topScores } from "../core/vector/similarity";
+import { withTier } from "../core/vector/similarityTier";
+import { EMBEDDING_MODEL } from "../constants";
 
 export type SimilarNotesForNote = {
 	items: RelatedNote[];
@@ -16,12 +19,13 @@ export function makeGetSimilarNotesForNote(deps: {
 	index: IndexHandle;
 }): GetSimilarNotesForNoteUseCase {
 	return async function getSimilarNotesForNote({noteId, limit, minScore}): Promise<SimilarNotesForNote> {
+		// Shares its scan with the folder ranking for the same note (see IndexHandle.scoresFor).
 		const existing = deps.index.get(noteId);
 		if (!existing) return {items: [], truncated: false};
 
-		const queryChunks = existing.chunks.map((chunk) => chunk.embedding);
+		const scores = deps.index.scoresFor(noteId) ?? [];
 		return {
-			items: deps.index.query(queryChunks, {excludeId: noteId, limit, minScore}),
+			items: topScores(scores, {limit, minScore}).map((r) => withTier(r, EMBEDDING_MODEL.tierThresholds)),
 			truncated: existing.truncated === true,
 		};
 	};

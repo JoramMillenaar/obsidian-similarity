@@ -3,8 +3,8 @@ import { EmbeddingFileStore, ModelIndexMetaStore } from "../../ports";
 import { DecodedEmbeddings, decodeEmbeddings, encodeEmbeddings } from "../../core/vector/codec";
 import { packForStorage, unpackFromStorage } from "../../core/vector/packing";
 import { checkIndexHealth, MetaState, SidecarState } from "../../core/rules/health";
-import { rankSimilarNotes } from "../../core/vector/similarity";
-import { scaleScore, similarityTier } from "../../core/vector/similarityTier";
+import { NoteScore, rankSimilarNotes, scoreNotes } from "../../core/vector/similarity";
+import { withTier } from "../../core/vector/similarityTier";
 import { EMBEDDING_MODEL } from "../../constants";
 
 export type IndexRename = { oldId: string; newId: string };
@@ -45,6 +45,13 @@ export interface IndexHandle {
 
 	query(queryChunks: Embedding[], options?: QueryOptions): RelatedNote[];
 
+	/**
+	 * Every other indexed note's score against this note, in no particular order; null when the note
+	 * isn't indexed. One full scan, remembered until the index next changes, so the similar notes
+	 * list and the folder ranking for the active note share it. Treat the result as read-only.
+	 */
+	scoresFor(noteId: string): readonly NoteScore[] | null;
+
 	upsert(note: IndexedNote): void;
 
 	remove(noteId: string): boolean;
@@ -73,6 +80,8 @@ class ResidentIndex implements IndexHandle {
 	private timer: number | null = null;
 	private writing: Promise<void> = Promise.resolve();
 	private closed = false;
+	/** The last {@link scoresFor} result; cleared by every mutation. */
+	private memo: {noteId: string; scores: readonly NoteScore[]} | null = null;
 
 	constructor(
 		readonly modelId: EmbeddingModelId,
@@ -117,11 +126,17 @@ class ResidentIndex implements IndexHandle {
 	query(queryChunks: Embedding[], options: QueryOptions = {}): RelatedNote[] {
 		const {tierThresholds} = EMBEDDING_MODEL;
 		return rankSimilarNotes(queryChunks, [...this.byId.values()], options)
-			.map((result) => ({
-				...result,
-				tier: similarityTier(result.score, tierThresholds),
-				scaledScore: scaleScore(result.score, tierThresholds),
-			}));
+			.map((result) => withTier(result, tierThresholds));
+	}
+
+	scoresFor(noteId: string): readonly NoteScore[] | null {
+		if (this.memo?.noteId === noteId) return this.memo.scores;
+		const note = this.byId.get(noteId);
+		if (!note || note.chunks.length === 0) return null;
+
+		const scores = scoreNotes(note.chunks.map((chunk) => chunk.embedding), this.byId.values(), noteId);
+		this.memo = {noteId, scores};
+		return scores;
 	}
 
 	upsert(note: IndexedNote): void {
@@ -190,6 +205,7 @@ class ResidentIndex implements IndexHandle {
 	}
 
 	private markDirty(): void {
+		this.memo = null;
 		if (this.closed) return;
 		this.dirty = true;
 		if (this.timer != null) return;
