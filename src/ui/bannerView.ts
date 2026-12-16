@@ -1,6 +1,7 @@
 /** Banner DOM: renders banner.ts state and animates the changes. */
 import { setIcon } from "obsidian";
-import { BannerState, WASM_WARNING_MESSAGE } from "../status/notices";
+import { BannerState } from "../status/notices";
+import { t } from "../lang/helpers";
 import { StatusHub } from "../status/statusHub";
 import { Unsubscribe } from "../core/util/unsubscribe";
 import { subscribeBanner } from "./banner";
@@ -57,8 +58,8 @@ class BannerView {
 		this.el = createDiv({cls: "similarity-index-banner", attr: {"aria-hidden": "true"}});
 		this.card = this.el.createDiv({cls: "similarity-index-banner-clip"}).createDiv({cls: "similarity-index-banner-card"});
 		this.messageEl = this.card.createDiv({cls: "similarity-index-banner-message", attr: {"aria-live": "polite"}});
-		this.gpuWarningEl = this.card.createDiv({cls: "similarity-index-banner-gpu-warning", text: WASM_WARNING_MESSAGE});
-		this.linkEl = this.card.createEl("a", {cls: "similarity-index-banner-link", text: "Re-enable in settings"});
+		this.gpuWarningEl = this.card.createDiv({cls: "similarity-index-banner-gpu-warning", text: t("banner.noGpu")});
+		this.linkEl = this.card.createEl("a", {cls: "similarity-index-banner-link", text: t("banner.reenable")});
 		this.linkEl.addEventListener("click", (event) => {
 			event.preventDefault();
 			onOpenSettings?.();

@@ -1,6 +1,7 @@
 import { IndexingQueueSnapshot } from "../types";
 import { EngineStatus } from "../embedding/engine";
-import { INDEXING_DONE_MESSAGE, INDEXING_WELCOME_MESSAGE } from "./indexingMessages";
+import { indexingDoneMessage, indexingWelcomeMessage } from "./indexingMessages";
+import { t } from "../lang/helpers";
 
 /**
  * Everything the user can be told about why results are (or are not) showing.
@@ -33,8 +34,6 @@ export type BannerState = {
 
 const MIN_ITEMS_FOR_INDEXING_BANNER = 8;
 const HIDDEN_BANNER: BannerState = {visible: false, message: "", processed: 0, total: 0, wasmWarning: false, tone: "info"};
-export const WASM_WARNING_MESSAGE = "No GPU found. Setting up will be slower than usual.";
-export const MODEL_DISABLED_MESSAGE = "Local AI disabled on this device. Results won't update.";
 
 /** The notice for a note we can serve — model and index state only, nothing per-note. */
 export function backendNoticeFor(
@@ -83,7 +82,7 @@ function modelDisabledBanner(engine: EngineStatus): BannerState {
 
 	return {
 		visible: true,
-		message: MODEL_DISABLED_MESSAGE,
+		message: t("banner.modelDisabled"),
 		processed: 0,
 		total: 0,
 		wasmWarning: false,
@@ -99,7 +98,7 @@ function modelDownloadBanner(engine: EngineStatus): BannerState {
 
 	return {
 		visible: true,
-		message: "Setting up...",
+		message: t("banner.settingUp"),
 		processed: Math.round(engine.progress),
 		total: 100,
 		wasmWarning: false,
@@ -114,7 +113,7 @@ function indexingBanner(indexing: IndexingQueueSnapshot, engine: EngineStatus): 
 
 	return {
 		visible: true,
-		message: INDEXING_WELCOME_MESSAGE,
+		message: indexingWelcomeMessage(),
 		processed: indexing.processed,
 		total: indexing.total,
 		wasmWarning: engine.kind === "ready" && engine.device === "wasm",
@@ -126,7 +125,7 @@ function indexingBanner(indexing: IndexingQueueSnapshot, engine: EngineStatus): 
 export function indexingDoneBanner(total: number): BannerState {
 	return {
 		visible: true,
-		message: INDEXING_DONE_MESSAGE,
+		message: indexingDoneMessage(),
 		processed: total,
 		total,
 		wasmWarning: false,

@@ -4,7 +4,7 @@ import { Device } from "../types";
 
 /** Messages the host sends to the embedding worker. */
 export type WorkerRequest =
-	| { type: 'init'; config: EmbeddingModelConfig; allowWebGpu: boolean }
+	| { type: 'init'; config: EmbeddingModelConfig; allowWebGpu: boolean; locale: string }
 	| { type: 'embed'; requestId: number; payload: string; lane: EmbedLane }
 	| { type: 'dispose'; requestId: number };
 

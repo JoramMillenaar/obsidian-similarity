@@ -3,6 +3,7 @@ import { EmbeddingModelConfig, EmbeddingQuant } from '../../types';
 import { Device, ModelLoadProgressCallback } from './types';
 import { EmbedLane } from '../../ports';
 import { InferenceQueue } from './inferenceQueue';
+import { t } from '../../lang/helpers';
 
 env.allowLocalModels = false;
 
@@ -58,9 +59,9 @@ function describeLoadFailure(error: unknown, config: EmbeddingModelConfig): stri
 	const detail = error instanceof Error ? error.message : String(error);
 	const looksLikeNetwork = !navigator.onLine || /failed to fetch|network|load model file/i.test(detail);
 	if (looksLikeNetwork) {
-		return `Could not download the ${config.label} model. Check your internet connection and try again.`;
+		return t("model.downloadFailed", {model: config.label});
 	}
-	return `Could not load the ${config.label} model: ${detail}`;
+	return t("model.loadFailed", {model: config.label, detail});
 }
 
 /** Wraps a single loaded transformers.js feature-extraction pipeline: loads it, runs prioritized, serialized inference, and disposes it. */
@@ -85,10 +86,7 @@ export class EmbeddingModel {
 		this.#variant = webgpuAvailable ? webGpuVariant(f16Available) : WASM_VARIANT;
 
 		if (!navigator.onLine && !(await isModelCached(this.config.repoId))) {
-			throw new Error(
-				`The ${this.config.label} model has not been downloaded yet, and you appear to be offline. `
-				+ `Connect to the internet to finish setting up.`,
-			);
+			throw new Error(t("model.offlineNotDownloaded", {model: this.config.label}));
 		}
 
 		let loaded: FeatureExtractionPipeline;

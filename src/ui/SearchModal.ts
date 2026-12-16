@@ -10,7 +10,8 @@ import { RelatedNote, SimilarityTier } from "../types";
 import { renderSimilarityBar } from "./similarityBar";
 import { noteAgeText } from "./noteAge";
 import { groupByTier } from "./tierSections";
-import { SIMILARITY_TIER_LABELS } from "../core/vector/similarityTier";
+import { similarityTierLabel } from "../core/vector/similarityTier";
+import { t } from "../lang/helpers";
 
 export type SearchModalDeps = {
 	similarSearchFeed: SimilarSearchFeed;
@@ -27,24 +28,19 @@ export class SearchModal extends SuggestModal<RelatedNote> {
 	private unsubscribeRefreshSignal?: () => void;
 	private tierHeadings = new Map<string, SimilarityTier>();
 
-	private static readonly DEFAULT_EMPTY_STATE = "Type to search related notes.";
-	private static readonly LOADING_EMPTY_STATE = "Searching similar notes...";
-	private static readonly NO_RESULTS_EMPTY_STATE = "No similar notes found.";
-	private static readonly NO_RESULTS_DURING_INDEX_STATE = "No similar notes found yet. More may appear while processing continues.";
-	private static readonly NON_MARKDOWN_NOTE_STATE = this.DEFAULT_EMPTY_STATE;
 
 	constructor(app: App, deps: SearchModalDeps) {
 		super(app);
 		this.deps = deps;
 		this.debouncer = new KeyedDebouncer(300);
-		this.emptyStateText = SearchModal.DEFAULT_EMPTY_STATE;
+		this.emptyStateText = t("search.prompt");
 		this.setInstructions([
-			{command: "↑↓", purpose: "navigate"},
-			{command: "↵", purpose: "select"},
-			{command: Platform.isMacOS ? "⌘ ↵" : "Ctrl ↵", purpose: "open in new tab"},
-			{command: Platform.isMacOS ? "⌘ ⌥ ↵" : "Ctrl Alt ↵", purpose: "open to the right"},
-			{command: Platform.isMacOS ? "⌘ ⇧ ↵" : "Ctrl Shift ↵", purpose: "insert wikilink"},
-			{command: "esc", purpose: "close"},
+			{command: "↑↓", purpose: t("search.hintNavigate")},
+			{command: "↵", purpose: t("search.hintSelect")},
+			{command: Platform.isMacOS ? "⌘ ↵" : "Ctrl ↵", purpose: t("search.hintNewTab")},
+			{command: Platform.isMacOS ? "⌘ ⌥ ↵" : "Ctrl Alt ↵", purpose: t("search.hintRight")},
+			{command: Platform.isMacOS ? "⌘ ⇧ ↵" : "Ctrl Shift ↵", purpose: t("search.hintInsertLink")},
+			{command: "esc", purpose: t("search.hintClose")},
 		]);
 		this.scope.register(["Mod"], "Enter", (evt) => {
 			this.chooseMode = "open-new-tab";
@@ -91,7 +87,7 @@ export class SearchModal extends SuggestModal<RelatedNote> {
 		}
 
 		if (!isAutoRefresh) {
-			this.emptyStateText = SearchModal.LOADING_EMPTY_STATE;
+			this.emptyStateText = t("search.searching");
 			this.onNoSuggestion();
 		}
 
@@ -140,7 +136,7 @@ export class SearchModal extends SuggestModal<RelatedNote> {
 			return;
 		}
 
-		new Notice("Could not insert link: no active editor.");
+		new Notice(t("search.insertLinkFailed"));
 	}
 
 	private sortIntoTiers(items: RelatedNote[]): RelatedNote[] {
@@ -156,7 +152,7 @@ export class SearchModal extends SuggestModal<RelatedNote> {
 	renderSuggestion(value: RelatedNote, el: HTMLElement): void {
 		const headingTier = this.tierHeadings.get(value.id);
 		if (headingTier !== undefined) {
-			const heading = createDiv({cls: "suggestion-item mod-group similarity-suggestion-group", text: SIMILARITY_TIER_LABELS[headingTier]});
+			const heading = createDiv({cls: "suggestion-item mod-group similarity-suggestion-group", text: similarityTierLabel(headingTier)});
 			el.before(heading);
 		}
 		let fileName = value.id;
@@ -173,7 +169,7 @@ export class SearchModal extends SuggestModal<RelatedNote> {
 
 	private async getInitialSuggestions(isAutoRefresh = false): Promise<RelatedNote[]> {
 		if (!isAutoRefresh) {
-			this.emptyStateText = SearchModal.LOADING_EMPTY_STATE;
+			this.emptyStateText = t("search.searching");
 			this.onNoSuggestion();
 		}
 
@@ -192,19 +188,19 @@ export class SearchModal extends SuggestModal<RelatedNote> {
 	private textFor(result: SimilarSearchResult): string {
 		const notice = result.notice;
 		if (!notice) {
-			return result.items.length > 0 ? SearchModal.DEFAULT_EMPTY_STATE : this.getNoResultsText();
+			return result.items.length > 0 ? t("search.prompt") : this.getNoResultsText();
 		}
 
 		switch (notice.kind) {
 			case "unsupported-file":
-				return SearchModal.NON_MARKDOWN_NOTE_STATE;
+				return t("search.prompt");
 			case "fatal-error":
 				return notice.indexEmpty
 					? textForNotice(notice)
-					: (result.items.length > 0 ? SearchModal.DEFAULT_EMPTY_STATE : textForNotice(notice));
+					: (result.items.length > 0 ? t("search.prompt") : textForNotice(notice));
 			case "indexing":
 				if (notice.indexEmpty) return textForNotice(notice);
-				return result.items.length > 0 ? SearchModal.DEFAULT_EMPTY_STATE : textForNotice(notice);
+				return result.items.length > 0 ? t("search.prompt") : textForNotice(notice);
 			default:
 				return textForNotice(notice);
 		}
@@ -212,8 +208,8 @@ export class SearchModal extends SuggestModal<RelatedNote> {
 
 	private getNoResultsText(): string {
 		return this.isIndexingBusy()
-			? SearchModal.NO_RESULTS_DURING_INDEX_STATE
-			: SearchModal.NO_RESULTS_EMPTY_STATE;
+			? t("search.noResultsWhileIndexing")
+			: t("search.noResults");
 	}
 
 	private isIndexingBusy(): boolean {

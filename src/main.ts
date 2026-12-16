@@ -1,4 +1,4 @@
-import { Plugin } from "obsidian";
+import { getLanguage, Plugin } from "obsidian";
 import { SearchModal } from "./ui/SearchModal";
 import { initializePlugin } from "./app/initializePlugin";
 import { AppContainer } from "./appContainer";
@@ -6,13 +6,15 @@ import { SimilarNotesListView, VIEW_TYPE_SIMILARITY } from "./ui/SimilarNotesLis
 import { SettingView } from "./ui/SettingsView";
 import { registerVaultEvents } from "./indexing/vaultEvents";
 import { FeedbackModal, FeedbackRequest } from "./ui/FeedbackModal";
+import { setLocale, t } from "./lang/helpers";
 
 export default class SimilarNotes extends Plugin {
 	private appContainer!: AppContainer;
 
 	async onload(): Promise<void> {
+		setLocale(getLanguage());
 		this.appContainer = new AppContainer(this);
-		this.appContainer.status.update("Loading…");
+		this.appContainer.status.update(t("status.loading"));
 
 		const isFirstRun = Object.keys(await this.appContainer.pluginDataStore.readRaw()).length === 0;
 		const pluginData = await this.appContainer.pluginDataStore.load();
@@ -63,13 +65,13 @@ export default class SimilarNotes extends Plugin {
 
 		this.addCommand({
 			id: "open-search-modal",
-			name: "Open semantic search",
+			name: t("command.openSearch"),
 			callback: openSearchModal,
 		});
 
 		this.addCommand({
 			id: "open-similar-notes",
-			name: "Open similar notes",
+			name: t("command.openSimilarNotes"),
 			callback: async () => {
 				await this.appContainer.vault.activateSimilarityView({reveal: true, focus: true});
 			},

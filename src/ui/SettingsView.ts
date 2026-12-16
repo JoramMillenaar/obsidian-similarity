@@ -6,6 +6,7 @@ import { EngineStateReader, EngineStatus, ModelRequestSupersededError } from "..
 import { FEEDBACK_ACTIONS, OpenFeedback } from "./FeedbackModal";
 import { createWarningIcon } from "./warning";
 import { IgnorePathSuggest } from "./IgnorePathSuggest";
+import { t } from "../lang/helpers";
 
 export type SettingsViewDeps = {
 	settingsRepo: SettingsRepository,
@@ -57,16 +58,16 @@ export class SettingView extends PluginSettingTab {
 		return [
 			{
 				type: "page",
-				name: "Ignored folders and notes",
-				desc: "Left out of similar notes and search.",
-				displayValue: () => ignoredPaths.length ? String(ignoredPaths.length) : "None",
+				name: t("settings.ignored.name"),
+				desc: t("settings.ignored.desc"),
+				displayValue: () => ignoredPaths.length ? String(ignoredPaths.length) : t("settings.ignored.none"),
 				items: [
 					{
-						name: "Add folder or note",
+						name: t("settings.ignored.add"),
 						render: (setting) => {
 							setting.settingEl.addClass("similarity-path-search-setting");
 							setting.addSearch((search) => {
-								search.setPlaceholder("Find or type a folder or note to ignore…");
+								search.setPlaceholder(t("settings.ignored.placeholder"));
 								new IgnorePathSuggest(this.app, search.inputEl, this.deps.settingsRepo.get().ignoredPaths, (path) => {
 									void this.addIgnoredPath(path);
 								});
@@ -75,7 +76,7 @@ export class SettingView extends PluginSettingTab {
 					},
 					{
 						type: "list",
-						emptyState: "Nothing is ignored.",
+						emptyState: t("settings.ignored.empty"),
 						onDelete: (index) => {
 							void this.removeIgnoredPath(ignoredPaths[index]);
 						},
@@ -93,30 +94,30 @@ export class SettingView extends PluginSettingTab {
 				],
 			},
 			{
-				name: "Feedback",
-				desc: "Found a bug or have an idea? Reports open in your browser or mail client, so you see exactly what is sent.",
+				name: t("settings.feedback.name"),
+				desc: t("settings.feedback.desc"),
 				render: (setting) => {
 					setting.settingEl.addClass("similarity-feedback-setting");
 					for (const action of FEEDBACK_ACTIONS) {
 						setting.addButton((button) => {
-							button.setButtonText(action.label).onClick(() => action.run(this.deps.openFeedback));
+							button.setButtonText(t(action.label)).onClick(() => action.run(this.deps.openFeedback));
 						});
 					}
 				},
 			},
 			{
-				name: "Show advanced settings",
+				name: t("settings.showAdvanced"),
 				control: {type: "toggle", key: "advancedOpen", disabled: () => this.isModelDisabled()},
 			},
 			{
 				type: "group",
-				heading: "Advanced",
+				heading: t("settings.advanced"),
 				// Forced open while the model is disabled so the warning below can't be missed.
 				visible: () => this.deps.settingsRepo.get().advancedOpen || this.isModelDisabled(),
 				items: [
 					{
-						name: "Disable local AI on this device",
-						desc: "Turns the AI model off on this device only (this setting is not synced). Similar notes keep working from what was already indexed, but nothing new is indexed and text search is unavailable. Use this if the model crashes or slows this device down.",
+						name: t("settings.disableModel.name"),
+						desc: t("settings.disableModel.desc"),
 						render: (setting) => {
 							setting.addToggle((toggle) => {
 								toggle.setValue(this.isModelDisabled());
@@ -135,14 +136,14 @@ export class SettingView extends PluginSettingTab {
 						},
 					},
 					{
-						name: "Max markdown characters",
-						desc: "Only this many characters of each note's markdown are indexed. Higher values cover long notes fully but make indexing slower.",
+						name: t("settings.maxChars.name"),
+						desc: t("settings.maxChars.desc"),
 						control: {
 							type: "number",
 							key: "maxRawMarkdownChars",
 							min: 1,
 							validate: (value) =>
-								value <= 0 ? "Max markdown characters must be greater than 0." : undefined,
+								value <= 0 ? t("settings.maxChars.invalid") : undefined,
 						},
 					},
 				],
@@ -170,29 +171,29 @@ export class SettingView extends PluginSettingTab {
 
 	private ignoredPathIcon(path: string): {name: string, label: string} {
 		const file = this.app.vault.getAbstractFileByPath(path);
-		if (!file) return {name: "file-question", label: "Not found in this vault"};
-		return file instanceof TFolder ? {name: "folder", label: "Folder"} : {name: "file-text", label: "Note"};
+		if (!file) return {name: "file-question", label: t("settings.ignored.notFound")};
+		return file instanceof TFolder ? {name: "folder", label: t("settings.ignored.folder")} : {name: "file-text", label: t("settings.ignored.note")};
 	}
 
 	private async addIgnoredPath(path: string): Promise<void> {
 		const {ignoredPaths} = this.deps.settingsRepo.get();
 		if (ignoredPaths.includes(path)) return;
-		await this.commitIgnoredPaths([...ignoredPaths, path], `Ignoring "${path}".`);
+		await this.commitIgnoredPaths([...ignoredPaths, path], t("settings.ignored.added", {path}));
 	}
 
 	private async removeIgnoredPath(path: string): Promise<void> {
 		const {ignoredPaths} = this.deps.settingsRepo.get();
 		if (!ignoredPaths.includes(path)) return;
-		await this.commitIgnoredPaths(ignoredPaths.filter((ignored) => ignored !== path), `No longer ignoring "${path}".`);
+		await this.commitIgnoredPaths(ignoredPaths.filter((ignored) => ignored !== path), t("settings.ignored.removed", {path}));
 	}
 
 	private async commitIgnoredPaths(ignoredPaths: string[], summary: string): Promise<void> {
 		try {
 			await this.deps.updateSettings({ignoredPaths});
-			new Notice(`${summary} Reindexing in the background.`);
+			new Notice(summary);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
-			new Notice(`Could not update ignored paths: ${message}`);
+			new Notice(t("settings.ignored.updateFailed", {error: message}));
 		}
 		// Adding or removing entries changes the definitions themselves, so re-render rather than refreshDomState().
 		this.update();
@@ -204,7 +205,7 @@ export class SettingView extends PluginSettingTab {
 		} catch (error) {
 			if (error instanceof ModelRequestSupersededError) return;
 			const message = error instanceof Error ? error.message : String(error);
-			new Notice(`Could not ${disabled ? "disable" : "enable"} the model: ${message}`);
+			new Notice(t(disabled ? "settings.disableModel.disableFailed" : "settings.disableModel.enableFailed", {error: message}));
 		}
 	}
 }

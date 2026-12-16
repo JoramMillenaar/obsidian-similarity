@@ -1,6 +1,7 @@
 import { EmbeddingModel } from '../model';
 import { makeGenerateDocumentEmbeddings, GenerateDocumentEmbeddings } from '../embedDocument';
 import { WorkerRequest, WorkerResponse } from './protocol';
+import { setLocale } from '../../../lang/helpers';
 
 /**
  * Entry point bundled into the embedding Worker. Owns the worker-side model instance and
@@ -21,6 +22,8 @@ async function handleInit(config: WorkerRequest & { type: 'init' }): Promise<voi
 		return;
 	}
 
+	// The worker has no `obsidian` module; take the language the host picked so load errors match the UI.
+	setLocale(config.locale);
 	model = new EmbeddingModel(config.config, (progress) => {
 		post({type: 'model-load-progress', ...progress});
 	}, config.allowWebGpu);

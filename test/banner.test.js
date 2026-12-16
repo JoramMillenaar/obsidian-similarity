@@ -171,9 +171,9 @@ test("a disabled model raises a warning banner that outranks indexing progress",
 
 const {
 	IndexingMessages,
-	INDEXING_WELCOME_MESSAGE,
-	INDEXING_FINISHING_MESSAGE,
-	INDEXING_DONE_MESSAGE,
+	indexingWelcomeMessage,
+	indexingFinishingMessage,
+	indexingDoneMessage,
 	isNearlyDone,
 	titleFromNoteId,
 } = require("../dist/status/indexingMessages.js");
@@ -186,7 +186,7 @@ test("the indexing banner opens with the on-device welcome and is marked as rota
 	indexer.push({...IDLE_INDEXING, isRunning: true, pending: 40, processed: 2, total: 42});
 
 	const banner = seen[seen.length - 1];
-	assert.strictEqual(banner.message, INDEXING_WELCOME_MESSAGE);
+	assert.strictEqual(banner.message, indexingWelcomeMessage());
 	assert.match(banner.message, /on your device/);
 	assert.strictEqual(banner.rotating, true);
 
@@ -212,7 +212,7 @@ test("the indexing banner rotates to a new message on a timer and stops once ind
 		rotate.fired = true;
 		rotate.fn();
 		const rotated = seen[seen.length - 1];
-		assert.notStrictEqual(rotated.message, INDEXING_WELCOME_MESSAGE);
+		assert.notStrictEqual(rotated.message, indexingWelcomeMessage());
 		assert.strictEqual(rotated.processed, 2, "rotation keeps the progress");
 
 		const rotationTimers = timers.filter((t) => t.ms > 1000 && !t.fired);
@@ -231,7 +231,7 @@ test("indexing messages mix in recent note titles", () => {
 	const ctx = {recentTitles: ["Trip to Lisbon"]};
 	const sequence = Array.from({length: 12}, () => messages.next(ctx));
 
-	assert.strictEqual(sequence[0], INDEXING_WELCOME_MESSAGE);
+	assert.strictEqual(sequence[0], indexingWelcomeMessage());
 	assert.ok(sequence.some((m) => m.includes("\"Trip to Lisbon\"")), "a personal message uses the title");
 });
 
@@ -255,13 +255,13 @@ test("the banner switches to a finishing message near the end and does not rotat
 		const unsubscribe = subscribeBanner(hub, (banner) => seen.push(banner), 0);
 		indexer.push({...IDLE_INDEXING, isRunning: true, pending: 40, processed: 2, total: 42});
 		indexer.push({...IDLE_INDEXING, isRunning: true, pending: 4, processed: 38, total: 42});
-		assert.strictEqual(seen[seen.length - 1].message, INDEXING_FINISHING_MESSAGE);
+		assert.strictEqual(seen[seen.length - 1].message, indexingFinishingMessage());
 
 		const count = seen.length;
 		for (const t of timers.filter((t) => t.ms > 1000 && !t.cleared)) t.fn();
 		assert.strictEqual(seen.length, count, "rotation timers no longer emit new messages");
 		indexer.push({...IDLE_INDEXING, isRunning: true, pending: 3, processed: 39, total: 42});
-		assert.strictEqual(seen[seen.length - 1].message, INDEXING_FINISHING_MESSAGE);
+		assert.strictEqual(seen[seen.length - 1].message, indexingFinishingMessage());
 
 		unsubscribe();
 		hub.dispose();
@@ -305,7 +305,7 @@ test("a finished indexing run shows a done banner with a full bar, then hides", 
 		const done = seen[seen.length - 1];
 		assert.strictEqual(done.visible, true);
 		assert.strictEqual(done.tone, "success");
-		assert.strictEqual(done.message, INDEXING_DONE_MESSAGE);
+		assert.strictEqual(done.message, indexingDoneMessage());
 		assert.strictEqual(done.processed, 42);
 		assert.strictEqual(done.total, 42);
 

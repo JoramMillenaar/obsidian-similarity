@@ -2,6 +2,7 @@ import { Plugin, TFile, TFolder } from "obsidian";
 import { StatusReporter } from "../ports";
 import { EmbeddingEngine } from "../embedding/engine";
 import { Indexer } from "./indexer";
+import { t } from "../lang/helpers";
 
 export type VaultEventDeps = {
 	indexer: Indexer;
@@ -14,7 +15,7 @@ export function registerVaultEvents(plugin: Plugin, deps: VaultEventDeps): void 
 	plugin.registerDomEvent(window, "online", () => {
 		if (deps.engine.status().kind !== "error") return;
 
-		deps.status.update("Back online — loading the model…");
+		deps.status.update(t("status.backOnline"));
 		void deps.engine.retry().catch((error) => {
 			console.error("[Similarity] Retrying the model load after reconnecting failed:", error);
 		});
@@ -31,9 +32,9 @@ export function registerVaultEvents(plugin: Plugin, deps: VaultEventDeps): void 
 	plugin.registerEvent(
 		plugin.app.vault.on("delete", (file) => {
 			if (file instanceof TFile) {
-				if (deps.indexer.remove(file.path)) deps.status.update("Note removed from index", 1500);
+				if (deps.indexer.remove(file.path)) deps.status.update(t("status.noteRemoved"), 1500);
 			} else if (file instanceof TFolder) {
-				if (deps.indexer.removeFolder(file.path)) deps.status.update("Folder removed from index", 1500);
+				if (deps.indexer.removeFolder(file.path)) deps.status.update(t("status.folderRemoved"), 1500);
 			}
 		}),
 	);
@@ -47,7 +48,7 @@ export function registerVaultEvents(plugin: Plugin, deps: VaultEventDeps): void 
 				changed = deps.indexer.renameFolder(oldPath, file.path);
 			}
 
-			if (changed) deps.status.update("Index updated (rename)", 1500);
+			if (changed) deps.status.update(t("status.renamed"), 1500);
 		}),
 	);
 

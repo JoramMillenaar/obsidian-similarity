@@ -1,11 +1,9 @@
 import { SimilarityTier, TierThresholds } from "../../types";
+import { t } from "../../lang/helpers";
 
-export const SIMILARITY_TIER_LABELS: Record<SimilarityTier, string> = {
-	0: "Loosely related",
-	1: "Related",
-	2: "Closely related",
-	3: "Near-identical",
-};
+export function similarityTierLabel(tier: SimilarityTier): string {
+	return t(`tier.${tier}`);
+}
 
 export function similarityTier(score: number, thresholds: TierThresholds): SimilarityTier {
 	let tier = 0;

@@ -1,9 +1,10 @@
 import { AppContainer } from "../appContainer";
 import { ModelRequestSupersededError } from "../embedding/engine";
 import { EMBEDDING_MODEL } from "../constants";
+import { t } from "../lang/helpers";
 
 export async function initializePlugin(app: AppContainer): Promise<void> {
-	app.status.update("Starting…");
+	app.status.update(t("status.starting"));
 
 	try {
 		await app.removeDeprecatedData();
@@ -18,10 +19,10 @@ export async function initializePlugin(app: AppContainer): Promise<void> {
 			await app.engine.requestModel(EMBEDDING_MODEL);
 		}
 
-		app.status.update("Done", 1500);
+		app.status.update(t("status.done"), 1500);
 	} catch (error) {
 		if (!(error instanceof ModelRequestSupersededError)) {
-			app.status.update("Failed to start (see console)", 8000);
+			app.status.update(t("status.failedToStart"), 8000);
 			console.error("[Similarity] start() failed", error);
 		}
 	}

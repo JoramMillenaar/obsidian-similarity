@@ -3,6 +3,7 @@ import { EmbeddingModelConfig } from "../../types";
 import { WorkerRequest, WorkerResponse } from "./worker/protocol";
 import { Device, PendingDisposeRequest, PendingWorkerRequest } from "./types";
 import { ModelLoadFailedError } from "./errors";
+import { getLocale, t } from '../../lang/helpers';
 
 /**
  * Runs the embedding model in a dedicated Worker instead of calling `EmbeddingModel` directly
@@ -83,7 +84,7 @@ export class WorkerMessenger {
 			const timeoutId = window.setTimeout(() => {
 				cleanup();
 				reject(new ModelLoadFailedError(
-					`The ${this.modelConfig.label} model did not finish loading. Check your internet connection and try again.`,
+					t("model.loadTimedOut", {model: this.modelConfig.label}),
 					!window.navigator.onLine,
 				));
 			}, READY_TIMEOUT_MS);
@@ -122,7 +123,7 @@ export class WorkerMessenger {
 			worker.addEventListener('error', onWorkerError);
 			worker.addEventListener('message', onReady);
 
-			const message: WorkerRequest = {type: 'init', config: this.modelConfig, allowWebGpu: this.allowWebGpu};
+			const message: WorkerRequest = {type: 'init', config: this.modelConfig, allowWebGpu: this.allowWebGpu, locale: getLocale()};
 			worker.postMessage(message);
 		});
 	}
