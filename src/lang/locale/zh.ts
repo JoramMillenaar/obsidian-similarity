@@ -141,9 +141,6 @@ const zh: Translations = {
 	"feedback.environmentDesc": "Obsidian 和插件版本、操作系统、是否用了 GPU、模型和索引大小。绝不包含你的笔记或文件名。发送前你可以查看全部内容。",
 	"feedback.openIssue": "创建 GitHub Issue",
 	"feedback.email": "电子邮件",
-	"feedback.copy": "复制报告",
-	"feedback.copied": "报告已复制到剪贴板。",
-	"feedback.copyFailed": "无法复制报告。请尝试其他方式。",
 };
 
 export default zh;

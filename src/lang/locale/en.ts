@@ -141,9 +141,6 @@ const en = {
 	"feedback.environmentDesc": "Obsidian and plugin version, OS, whether a GPU was used, model and index size. Never your notes or file names. You can review everything before sending.",
 	"feedback.openIssue": "Open GitHub issue",
 	"feedback.email": "Email",
-	"feedback.copy": "Copy report",
-	"feedback.copied": "Report copied to clipboard.",
-	"feedback.copyFailed": "Could not copy the report. Try one of the other options.",
 };
 
 export default en;

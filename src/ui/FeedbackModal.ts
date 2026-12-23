@@ -1,10 +1,9 @@
-import { App, Modal, Notice, Platform, Setting } from "obsidian";
+import { App, Modal, Platform, Setting } from "obsidian";
 import { REPO_URL, SUPPORT_CONTACT } from "../constants";
 import {
 	EnvironmentInfo,
 	FeedbackKind,
 	FeedbackReport,
-	formatReport,
 	issueUrl,
 	mailtoUrl,
 } from "../core/feedback";
@@ -83,9 +82,6 @@ export class FeedbackModal extends Modal {
 			})
 			.addButton((button) => {
 				button.setButtonText(t("feedback.email")).onClick(() => this.send(mailtoUrl(this.report(), SUPPORT_CONTACT)));
-			})
-			.addButton((button) => {
-				button.setButtonText(t("feedback.copy")).onClick(() => void this.copy());
 			});
 
 		if (Platform.isMobile) {
@@ -114,16 +110,5 @@ export class FeedbackModal extends Modal {
 	private send(url: string): void {
 		window.open(url);
 		this.close();
-	}
-
-	private async copy(): Promise<void> {
-		try {
-			await navigator.clipboard.writeText(formatReport(this.report()));
-			new Notice(t("feedback.copied"));
-			this.close();
-		} catch (error) {
-			console.error("[Similarity] Could not copy the report:", error);
-			new Notice(t("feedback.copyFailed"));
-		}
 	}
 }

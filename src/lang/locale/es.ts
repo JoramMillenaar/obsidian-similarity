@@ -141,9 +141,6 @@ const es: Translations = {
 	"feedback.environmentDesc": "Versión de Obsidian y del plugin, sistema operativo, si se usó una GPU, modelo y tamaño del índice. Nunca tus notas ni los nombres de tus archivos. Puedes revisarlo todo antes de enviarlo.",
 	"feedback.openIssue": "Abrir issue en GitHub",
 	"feedback.email": "Correo",
-	"feedback.copy": "Copiar informe",
-	"feedback.copied": "Informe copiado al portapapeles.",
-	"feedback.copyFailed": "No se pudo copiar el informe. Prueba una de las otras opciones.",
 };
 
 export default es;

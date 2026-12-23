@@ -141,9 +141,6 @@ const nl: Translations = {
 	"feedback.environmentDesc": "Versie van Obsidian en de plug-in, besturingssysteem, of er een GPU is gebruikt, het model en de grootte van de index. Nooit je notities of bestandsnamen. Je kunt alles bekijken voordat je het verstuurt.",
 	"feedback.openIssue": "GitHub-issue openen",
 	"feedback.email": "E-mail",
-	"feedback.copy": "Melding kopiëren",
-	"feedback.copied": "Melding gekopieerd naar het klembord.",
-	"feedback.copyFailed": "Kon de melding niet kopiëren. Probeer een van de andere opties.",
 };
 
 export default nl;
